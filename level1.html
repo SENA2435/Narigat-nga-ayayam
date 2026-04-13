@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NARIGAT - Level 1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-shape shape-1" aria-hidden="true"></div>
+  <div class="bg-shape shape-2" aria-hidden="true"></div>
+
+  <main class="wrap">
+    <header class="hud">
+      <div class="brand">
+        <h1>NARIGAT</h1>
+        <p class="tag">A tiny brutal platformer. Learn, fail, retry.</p>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span>Level</span>
+          <strong id="levelValue">1 / 15</strong>
+        </div>
+        <div class="stat">
+          <span>Deaths</span>
+          <strong id="deathCount">0</strong>
+        </div>
+        <div class="stat">
+          <span>Best (s)</span>
+          <strong id="bestTime">--</strong>
+        </div>
+        <div class="stat">
+          <span>Run (s)</span>
+          <strong id="runTime">0.0</strong>
+        </div>
+      </div>
+      <a class="cta ghost back-home" href="index.html">Back to Home</a>
+    </header>
+
+    <section class="game-shell">
+      <canvas id="game" width="960" height="540" aria-label="Platformer game canvas"></canvas>
+
+      <div id="message" class="message hidden" role="status" aria-live="polite"></div>
+
+      <div class="controls" aria-hidden="true">
+        <button data-key="ArrowLeft">LEFT</button>
+        <button data-key="ArrowRight">RIGHT</button>
+        <button data-key="Space">JUMP</button>
+      </div>
+    </section>
+
+    <footer class="help">
+      <p>
+        Move: <kbd>A</kbd>/<kbd>D</kbd> or <kbd>Left</kbd>/<kbd>Right</kbd>, Jump: <kbd>W</kbd>/<kbd>Space</kbd>/<kbd>Up</kbd>, Restart run: <kbd>R</kbd>
+      </p>
+      <p>This page starts at Level 1. Touch the cyan checkpoint to go to the next level.</p>
+    </footer>
+  </main>
+
+  <script>
+    window.GAME_CONFIG = { startLevel: 1 };
+  </script>
+  <script src="game.js"></script>
+</body>
+</html>
+
+
+
+
+
+

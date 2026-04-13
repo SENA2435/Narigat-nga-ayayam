@@ -1,0 +1,294 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NARIGAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-shape shape-1" aria-hidden="true"></div>
+  <div class="bg-shape shape-2" aria-hidden="true"></div>
+
+  <main class="wrap">
+    <header class="hud">
+      <div class="brand">
+        <h1>NARIGAT</h1>
+        <p class="tag">Front Page: choose your run, survive the chaos, keep retrying.</p>
+      </div>
+      <div class="home-actions">
+        <button class="cta ghost" id="musicToggle" type="button">Enable Music</button>
+        <a class="cta primary" href="level1.html">Start Campaign</a>
+      </div>
+    </header>
+
+    <section class="home-shell">
+      <article class="home-card">
+        <h2>Enter The Gauntlet</h2>
+        <p>
+          Ten levels. Each one nastier than the last. Expect floor splits, falling blocks, and zero mercy.
+        </p>
+        <div class="home-actions">
+          <a class="cta" href="level1.html">Play From Level 1</a>
+          <a class="cta ghost" href="level10.html">Jump To Level 10</a>
+        </div>
+      </article>
+
+      <article class="home-card levels">
+        <h2>Level Select</h2>
+        <div class="level-grid" aria-label="Level selection">
+          <a href="level1.html">Level 1</a>
+          <a href="level2.html">Level 2</a>
+          <a href="level3.html">Level 3</a>
+          <a href="level4.html">Level 4</a>
+          <a href="level5.html">Level 5</a>
+          <a href="level6.html" class="locked-level" data-level="6">Level 6</a>
+          <a href="level7.html" class="locked-level" data-level="7">Level 7</a>
+          <a href="level8.html" class="locked-level" data-level="8">Level 8</a>
+          <a href="level9.html" class="locked-level" data-level="9">Level 9</a>
+          <a href="level10.html" class="locked-level" data-level="10">Level 10</a>
+        </div>
+        <div class="home-actions level-select-actions">
+          <button class="cta ghost" id="unlockHardLevels" type="button">Enter Password</button>
+        </div>
+        <p class="lock-note">Click the button to open the password modal for Levels 6 to 10.</p>
+      </article>
+    </section>
+
+    <footer class="help">
+      <p>Controls in-game: Move with <kbd>A</kbd>/<kbd>D</kbd> or <kbd>Left</kbd>/<kbd>Right</kbd>, jump with <kbd>W</kbd>/<kbd>Space</kbd>/<kbd>Up</kbd>.</p>
+      <p>Goal: touch the cyan checkpoint to move to the next level.</p>
+      <p>Tip: start on Level 1 for progression, or jump to any level to practice.</p>
+    </footer>
+  </main>
+
+  <div class="lock-overlay hidden" id="lockOverlay" role="dialog" aria-modal="true" aria-label="Password required">
+    <div class="lock-panel">
+      <h2>Locked</h2>
+      <p>Enter the password to unlock Levels 6 to 10.</p>
+      <input id="lockPassword" type="password" autocomplete="off" placeholder="Password" />
+      <div class="lock-actions">
+        <button class="cta primary" id="lockSubmit" type="button">Unlock</button>
+        <button class="cta ghost" id="lockCancel" type="button">Cancel</button>
+      </div>
+      <p class="lock-feedback" id="lockFeedback" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const toggleButton = document.getElementById("musicToggle");
+      const unlockHardLevelsButton = document.getElementById("unlockHardLevels");
+      const hardLinks = Array.from(document.querySelectorAll(".locked-level"));
+      const lockOverlay = document.getElementById("lockOverlay");
+      const lockPassword = document.getElementById("lockPassword");
+      const lockSubmit = document.getElementById("lockSubmit");
+      const lockCancel = document.getElementById("lockCancel");
+      const lockFeedback = document.getElementById("lockFeedback");
+      const unlockKey = "narigatHardUnlocked";
+      const hardLevelPassword = "CGCI2026";
+      let pendingHref = "";
+      let audioCtx = null;
+      let masterGain = null;
+      let nextStep = 0;
+      let stepIndex = 0;
+      let enabled = false;
+      let timerId = null;
+
+      function hardLevelsUnlocked() {
+        return sessionStorage.getItem(unlockKey) === "true";
+      }
+
+      function setHardLevelState() {
+        const unlocked = hardLevelsUnlocked();
+        hardLinks.forEach((link) => {
+          link.classList.toggle("locked", !unlocked);
+          link.setAttribute("aria-disabled", unlocked ? "false" : "true");
+          link.tabIndex = unlocked ? 0 : -1;
+        });
+        if (unlockHardLevelsButton) {
+          unlockHardLevelsButton.textContent = unlocked ? "Hard Levels Unlocked" : "Enter Password";
+          unlockHardLevelsButton.disabled = false;
+        }
+      }
+
+      function openLockModal(href) {
+        pendingHref = href;
+        lockFeedback.textContent = "";
+        lockPassword.value = "";
+        lockOverlay.classList.remove("hidden");
+        lockPassword.focus();
+      }
+
+      function closeLockModal() {
+        lockOverlay.classList.add("hidden");
+        pendingHref = "";
+        lockFeedback.textContent = "";
+      }
+
+      function unlockHardLevels() {
+        sessionStorage.setItem(unlockKey, "true");
+        setHardLevelState();
+        closeLockModal();
+        if (pendingHref) {
+          window.location.href = pendingHref;
+        }
+      }
+
+      hardLinks.forEach((link) => {
+        link.addEventListener("click", (event) => {
+          if (hardLevelsUnlocked()) {
+            return;
+          }
+
+          event.preventDefault();
+          openLockModal(link.getAttribute("href") || "level6.html");
+        });
+      });
+
+      lockSubmit.addEventListener("click", () => {
+        if (lockPassword.value.trim() === hardLevelPassword) {
+          unlockHardLevels();
+          return;
+        }
+
+        lockFeedback.textContent = "Wrong password.";
+      });
+
+      lockCancel.addEventListener("click", closeLockModal);
+
+      lockOverlay.addEventListener("click", (event) => {
+        if (event.target === lockOverlay) {
+          closeLockModal();
+        }
+      });
+
+      lockPassword.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          lockSubmit.click();
+        }
+      });
+
+      unlockHardLevelsButton?.addEventListener("click", () => {
+        if (hardLevelsUnlocked()) {
+          window.location.href = "level6.html";
+          return;
+        }
+
+        openLockModal("level6.html");
+      });
+
+      setHardLevelState();
+
+      function startMusic() {
+        if (enabled) {
+          return;
+        }
+
+        const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextCtor) {
+          toggleButton.textContent = "Music unavailable";
+          toggleButton.disabled = true;
+          return;
+        }
+
+        enabled = true;
+        audioCtx = audioCtx || new AudioContextCtor();
+        masterGain = masterGain || audioCtx.createGain();
+        masterGain.gain.value = 0.03;
+        masterGain.connect(audioCtx.destination);
+
+        const melody = [196, 233.08, 261.63, 196, 174.61, 220, 246.94, 174.61];
+        const bassLine = [98, 110, 123.47, 98, 87.31, 110, 123.47, 87.31];
+        nextStep = audioCtx.currentTime;
+
+        const tick = () => {
+          if (!enabled || !audioCtx) {
+            return;
+          }
+
+          while (nextStep <= audioCtx.currentTime + 0.06) {
+            const freq = melody[stepIndex % melody.length];
+            const bassFreq = bassLine[stepIndex % bassLine.length];
+            const osc = audioCtx.createOscillator();
+            const bassOsc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const bassGain = audioCtx.createGain();
+
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, nextStep);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.18, nextStep + 0.4);
+            gain.gain.setValueAtTime(0.0001, nextStep);
+            gain.gain.exponentialRampToValueAtTime(0.18, nextStep + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, nextStep + 0.52);
+
+            bassOsc.type = "triangle";
+            bassOsc.frequency.setValueAtTime(bassFreq, nextStep);
+            bassOsc.frequency.exponentialRampToValueAtTime(bassFreq * 0.98, nextStep + 0.42);
+            bassGain.gain.setValueAtTime(0.0001, nextStep);
+            bassGain.gain.exponentialRampToValueAtTime(0.08, nextStep + 0.02);
+            bassGain.gain.exponentialRampToValueAtTime(0.0001, nextStep + 0.58);
+
+            osc.connect(gain);
+            bassOsc.connect(bassGain);
+            gain.connect(masterGain);
+            bassGain.connect(masterGain);
+            osc.start(nextStep);
+            bassOsc.start(nextStep);
+            osc.stop(nextStep + 0.56);
+            bassOsc.stop(nextStep + 0.6);
+
+            stepIndex += 1;
+            nextStep += 0.52;
+          }
+
+          timerId = window.setTimeout(tick, 160);
+        };
+
+        audioCtx.resume().catch(() => {});
+        toggleButton.textContent = "Music On";
+        toggleButton.classList.remove("ghost");
+        toggleButton.classList.add("primary");
+        tick();
+      }
+
+      function stopMusic() {
+        enabled = false;
+        if (timerId) {
+          window.clearTimeout(timerId);
+          timerId = null;
+        }
+        if (audioCtx) {
+          audioCtx.suspend().catch(() => {});
+        }
+        toggleButton.textContent = "Enable Music";
+        toggleButton.classList.remove("primary");
+        toggleButton.classList.add("ghost");
+      }
+
+      toggleButton.addEventListener("click", () => {
+        if (enabled) {
+          stopMusic();
+        } else {
+          startMusic();
+        }
+      });
+
+      window.addEventListener("pointerdown", () => {
+        if (!enabled) {
+          startMusic();
+        }
+      }, { once: true });
+
+      window.addEventListener("keydown", () => {
+        if (!enabled) {
+          startMusic();
+        }
+      }, { once: true });
+    })();
+  </script>
+</body>
+</html>
